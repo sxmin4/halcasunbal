@@ -1,3 +1,4 @@
+import glob
 import io
 import os
 
@@ -7,7 +8,8 @@ import streamlit as st
 st.set_page_config(page_title="연료별 자동차 등록대수 분석", layout="wide")
 st.title("🚗 연료별 자동차 등록대수 분석")
 
-DEFAULT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cardt.csv")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CSV_FILES = sorted(glob.glob(os.path.join(BASE_DIR, "*.csv")))
 
 
 # ---------------------------------------------------------------- 전처리
@@ -59,12 +61,18 @@ def load(raw: bytes) -> pd.DataFrame:
 uploaded = st.sidebar.file_uploader("CSV 파일 업로드 (선택)", type="csv")
 if uploaded is not None:
     raw = uploaded.getvalue()
-elif os.path.exists(DEFAULT_PATH):
-    with open(DEFAULT_PATH, "rb") as f:
+elif CSV_FILES:
+    if len(CSV_FILES) > 1:
+        chosen = st.sidebar.selectbox(
+            "사용할 CSV 파일", CSV_FILES, format_func=os.path.basename
+        )
+    else:
+        chosen = CSV_FILES[0]
+        st.sidebar.info(f"기본 파일 {os.path.basename(chosen)} 사용 중")
+    with open(chosen, "rb") as f:
         raw = f.read()
-    st.sidebar.info("기본 파일 cardt.csv 사용 중")
 else:
-    st.warning("cardt.csv를 이 스크립트와 같은 폴더에 두거나 왼쪽에서 업로드하세요.")
+    st.warning("CSV 파일을 이 스크립트와 같은 폴더에 두거나 왼쪽에서 업로드하세요.")
     st.stop()
 
 try:
